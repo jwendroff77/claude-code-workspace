@@ -199,6 +199,16 @@ export async function checkNewEmails(agent) {
               console.error(`[AutoStop] failed for ${fromEmail}: ${e.message}`);
             }
 
+            // Interested / question / not now: file it in the portal's Accounts > Prospects (28 Nov 2026).
+            // Runs after the auto-stop so a "no" is already Unsubscribed and is not sent.  Off until PORTAL_PUSH_* are set.
+            try {
+              const { pushReplyToPortal } = await import('./portalPush.js');
+              const r = await pushReplyToPortal(pool, result.insertId);
+              if (r !== 'off' && r !== 'skipped') console.log(`[Portal] ${agent.name}: ${fromEmail} (${sentiment}) - ${r}`);
+            } catch (e) {
+              console.error(`[Portal] send failed for ${fromEmail}: ${e.message}`);
+            }
+
             // Update A/B variant reply stats
             try {
               const { recordVariantReply } = await import('../routes/ab.js');
