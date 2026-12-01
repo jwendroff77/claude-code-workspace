@@ -979,6 +979,8 @@ async function processPartnerCadences() {
   // flat 1-minute gaps so ~175 step 1s go out before 4:55pm.  Back to random 2/3 on 19 Nov.
   const KAYLA_GAP_SEC = kaylaCtDate === '2026-11-12' ? 110
     : (kaylaCtDate === '2026-11-13' || kaylaCtDate === '2026-11-18') ? 50
+    // 1 Dec 2026 only: flat 2-minute gaps so ~173 sends from 10:45am finish before 4:55pm.
+    : kaylaCtDate === '2026-12-01' ? 110
     : (Math.random() < 0.5 ? 110 : 170);
 
   // "Today" in Central time, measured on the DB clock.  The Railway MySQL clock runs
@@ -989,7 +991,10 @@ async function processPartnerCadences() {
   const STEP1_DAILY = 80; // 400 new step 1s a week each for Megan + Kayla (Jonathan 18 Nov 2026)
   // 1 Dec 2026 only (Jonathan, "looking to send 175 new step 1s today"): Kayla (agent 9) gets 175.
   // Megan stays at 80.  Back to 80 for Kayla on its own from 2 Dec (date checked in Central time).
-  const KAYLA_STEP1_DAILY = kaylaCtDate === '2026-12-01' ? 175 : STEP1_DAILY;
+  // Raised to 245 at 10:45am: Comcast blocked Steven's CC on every footer email, so Jonathan wants 175
+  // step 1s he actually receives (from Betts Company 10:39am) on top of the 69 sent before that.
+  const KAYLA_STEP1_DAILY = kaylaCtDate === '2026-12-01' ? 245 : STEP1_DAILY;
+  const KAYLA_CAP_TODAY = kaylaCtDate === '2026-12-01' ? 250 : KAYLA_DAILY_CAP;
   // 1 Dec 2026 only (Jonathan, "lets also do 100 for megan"): Megan (agent 2) gets 100.  Back to 80 on 2 Dec.
   const MEGAN_STEP1_DAILY = kaylaCtDate === '2026-12-01' ? 100 : STEP1_DAILY;
   const DAILY_CAP = PARTNER_DAILY_CAP; // caps live in kaylaStep4.js so the watchdog uses the same numbers
@@ -1066,7 +1071,7 @@ async function processPartnerCadences() {
      -- unbounded. This is a hard safety cap, not the per-channel target.
      AND (SELECT COUNT(*) FROM sent_emails se_cap
           WHERE se_cap.agent_id = pe.agent_id
-            AND se_cap.sent_at >= NOW() - INTERVAL ${minsSinceCtMidnight} MINUTE) < IF(pe.agent_id = 9, ${KAYLA_DAILY_CAP}, IF(pe.agent_id = 2, ${MEGAN_DAILY_CAP}, ${DAILY_CAP}))
+            AND se_cap.sent_at >= NOW() - INTERVAL ${minsSinceCtMidnight} MINUTE) < IF(pe.agent_id = 9, ${KAYLA_CAP_TODAY}, IF(pe.agent_id = 2, ${MEGAN_DAILY_CAP}, ${DAILY_CAP}))
      -- Dead-status backstop: inbox actions set prospects.status but historically
      -- only cancelled the DRIP enrollment; never send partner steps to dead leads
      AND p.status NOT IN ('disqualified', 'unsubscribed', 'bounced', 'booked', 'handed_off', 'won', 'engaged')
