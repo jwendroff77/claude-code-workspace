@@ -169,6 +169,62 @@ function AgentCard({ agent }) {
   );
 }
 
+const money = (n) => `$${Math.round(n || 0).toLocaleString()}`;
+const shortMoney = (n) => (n >= 1000 ? `$${(n / 1000).toFixed(1)}K` : money(n));
+const firstName = (s) => (s || '').split(' ')[0];
+
+// The deals behind the Closed Won tile, opened by clicking it.
+function WonDealsList({ deals }) {
+  return (
+    <div className="mt-4 rounded-xl border border-border bg-bg-secondary px-5 py-3">
+      {deals.length === 0 ? (
+        <p className="py-2 text-sm text-txt-secondary">No closed won deals yet.</p>
+      ) : (
+        <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm">
+          <thead>
+            <tr className="text-left text-xs text-txt-tertiary">
+              <th className="py-2 font-medium">Company</th>
+              <th className="py-2 font-medium">Won</th>
+              <th className="py-2 text-right font-medium">MRC</th>
+              <th className="py-2 text-right font-medium">Term</th>
+              <th className="py-2 text-right font-medium">Contract</th>
+              <th className="py-2 pl-6 font-medium">Sourced by</th>
+            </tr>
+          </thead>
+          <tbody>
+            {deals.map((d) => (
+              <tr key={d.id} className="border-t border-border align-top">
+                <td className="py-2.5">
+                  <p className="font-medium text-txt-primary">
+                    {d.company}
+                    {d.deals > 1 && (
+                      <span className="ml-2 rounded bg-success/10 px-1.5 py-0.5 text-[10px] font-medium text-success">
+                        {d.deals} deals
+                      </span>
+                    )}
+                  </p>
+                  {d.contact && <p className="text-xs text-txt-secondary">{d.contact}</p>}
+                </td>
+                <td className="whitespace-nowrap py-2.5 pr-4 text-txt-secondary">
+                  {d.wonAt
+                    ? new Date(d.wonAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Chicago' })
+                    : <span className="text-txt-tertiary">No date</span>}
+                </td>
+                <td className="whitespace-nowrap py-2.5 text-right font-mono text-txt-primary">{d.mrc != null ? `${money(d.mrc)}/mo` : '—'}</td>
+                <td className="whitespace-nowrap py-2.5 pl-4 text-right text-txt-secondary">{d.termMonths ? `${d.termMonths} mo` : '—'}</td>
+                <td className="whitespace-nowrap py-2.5 pl-4 text-right font-mono text-txt-secondary">{d.contract != null ? shortMoney(d.contract) : '—'}</td>
+                <td className="py-2.5 pl-6 text-txt-secondary">
+                  {d.sdr ? `${firstName(d.sdr)}${d.partner ? ` + ${firstName(d.partner)}` : ''}` : (d.partner ? firstName(d.partner) : '—')}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      )}
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const [agents, setAgents] = useState([]);
   const [metrics, setMetrics] = useState({
@@ -178,6 +234,7 @@ export default function Dashboard() {
     prospectsInSequence: 0,
   });
   const [attention, setAttention] = useState([]);
+  const [showWon, setShowWon] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -258,11 +315,27 @@ export default function Dashboard() {
             accent
             className="sm:col-span-2 lg:col-span-1 ring-1 ring-accent/20"
           />
-          <MetricCard
-            label="Closed Won"
-            value={`$${Math.round(metrics.wonMrc || 0).toLocaleString()}/mo`}
-            sub={`${metrics.dealsWon || 0} ${metrics.dealsWon === 1 ? 'deal' : 'deals'} · $${Math.round(metrics.wonContract || 0).toLocaleString()} contract`}
-          />
+          <button
+            type="button"
+            onClick={() => setShowWon((v) => !v)}
+            aria-expanded={showWon}
+            className="text-left rounded-xl transition-colors hover:ring-1 hover:ring-accent/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <MetricCard
+              label="Closed Won"
+              value={`$${Math.round(metrics.wonMrc || 0).toLocaleString()}/mo`}
+              sub={
+                <>
+                  {`${metrics.dealsWon || 0} ${metrics.dealsWon === 1 ? 'deal' : 'deals'} · $${Math.round(metrics.wonContract || 0).toLocaleString()} contract`}
+                  <span className="mt-2 flex items-center gap-1 text-accent">
+                    {showWon ? 'Hide deals' : 'Show deals'}
+                    <ChevronRight className={`h-3 w-3 transition-transform ${showWon ? '-rotate-90' : 'rotate-90'}`} />
+                  </span>
+                </>
+              }
+              className={`h-full ${showWon ? 'border-accent/50' : ''}`}
+            />
+          </button>
           <MetricCard
             label="Emails Sent Today"
             value={totalSentToday}
@@ -279,6 +352,8 @@ export default function Dashboard() {
             sub="Total active queue"
           />
         </div>
+
+        {showWon && <WonDealsList deals={metrics.wonDeals || []} />}
 
         {/* Agent Roster + Attention Feed */}
         <div className="mt-8 grid gap-6 xl:grid-cols-[1fr_380px]">

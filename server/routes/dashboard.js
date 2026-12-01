@@ -30,6 +30,22 @@ router.get('/metrics', async (req, res) => {
       "SELECT COALESCE(SUM(COALESCE(won_deals, 1)), 0) AS deals, COALESCE(SUM(won_mrc), 0) AS mrc, COALESCE(SUM(won_mrc * won_term_months), 0) AS contract FROM prospects WHERE status = 'won'"
     );
 
+    // The deals behind the Closed Won total, newest first (no won date last).  Sourced by =
+    // the drip SDR, else the partner-cadence SDR, plus the partner, same as the Pipeline page.
+    const [wonDeals] = await pool.query(
+      `SELECT p.id, p.company, p.first_name, p.last_name, p.won_at, p.won_mrc, p.won_term_months,
+              COALESCE(p.won_deals, 1) AS deals,
+              (SELECT a.name FROM enrollments e JOIN agents a ON a.id = e.agent_id
+                WHERE e.prospect_id = p.id ORDER BY e.id DESC LIMIT 1) AS sdr_name,
+              (SELECT pa.name FROM partner_enrollments pe JOIN agents pa ON pa.id = pe.agent_id
+                WHERE pe.prospect_id = p.id ORDER BY pe.id DESC LIMIT 1) AS partner_sdr_name,
+              (SELECT pp.name FROM partner_enrollments pe JOIN agents pp ON pp.id = pe.partner_agent_id
+                WHERE pe.prospect_id = p.id ORDER BY pe.id DESC LIMIT 1) AS partner_name
+       FROM prospects p
+       WHERE p.status = 'won'
+       ORDER BY p.won_at IS NULL, p.won_at DESC, p.id DESC`
+    );
+
     const [[{ inSequence }]] = await pool.query(
       "SELECT COUNT(*) AS inSequence FROM enrollments WHERE status = 'active'"
     );
@@ -42,6 +58,18 @@ router.get('/metrics', async (req, res) => {
       dealsWon: Number(won.deals),
       wonMrc: parseFloat(won.mrc),
       wonContract: parseFloat(won.contract),
+      wonDeals: wonDeals.map((d) => ({
+        id: d.id,
+        company: d.company,
+        contact: [d.first_name, d.last_name].filter(Boolean).join(' '),
+        wonAt: d.won_at,
+        mrc: d.won_mrc == null ? null : parseFloat(d.won_mrc),
+        termMonths: d.won_term_months,
+        contract: d.won_mrc != null && d.won_term_months ? parseFloat(d.won_mrc) * d.won_term_months : null,
+        deals: Number(d.deals),
+        sdr: d.sdr_name || d.partner_sdr_name || null,
+        partner: d.partner_name || null,
+      })),
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
