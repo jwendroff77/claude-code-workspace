@@ -16,6 +16,10 @@ export function optOutLine(prospectId, email) {
     `and we won't reach out again.</span>`;
 }
 
-export function withOptOut(html, prospectId, email) {
-  return (html || '') + optOutLine(prospectId, email);
+// 1 Dec 2026: Jonathan "remove unsubscribe footer" (completely, no plain-text line).  Steven had stopped
+// receiving Kayla's CC'd intros; the railway.app link is a likely spam-filter trigger.  Partner cadence
+// emails (Kayla, Megan, Kayla step 4) now go out with no footer.  optOutLine stays for the tests and
+// so the footer can be switched back on by returning html + optOutLine(...) here.
+export function withOptOut(html, _prospectId, _email) {
+  return html || '';
 }
