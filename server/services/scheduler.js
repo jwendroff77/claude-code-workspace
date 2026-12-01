@@ -990,6 +990,8 @@ async function processPartnerCadences() {
   // 1 Dec 2026 only (Jonathan, "looking to send 175 new step 1s today"): Kayla (agent 9) gets 175.
   // Megan stays at 80.  Back to 80 for Kayla on its own from 2 Dec (date checked in Central time).
   const KAYLA_STEP1_DAILY = kaylaCtDate === '2026-12-01' ? 175 : STEP1_DAILY;
+  // 1 Dec 2026 only (Jonathan, "lets also do 100 for megan"): Megan (agent 2) gets 100.  Back to 80 on 2 Dec.
+  const MEGAN_STEP1_DAILY = kaylaCtDate === '2026-12-01' ? 100 : STEP1_DAILY;
   const DAILY_CAP = PARTNER_DAILY_CAP; // caps live in kaylaStep4.js so the watchdog uses the same numbers
 
   // A cross-agent "minimum gap since the last send from ANYONE" guard used to
@@ -1088,7 +1090,7 @@ async function processPartnerCadences() {
               AND ${kaylaCtDate >= '2026-11-19' ? 1 : 0} = 1
               AND (SELECT COUNT(*) FROM sent_emails s1
                    WHERE s1.agent_id = pe.agent_id AND s1.subject LIKE 'Introduction%'
-                     AND s1.sent_at >= NOW() - INTERVAL ${minsSinceCtMidnight} MINUTE) >= IF(pe.agent_id = 9, ${KAYLA_STEP1_DAILY}, ${STEP1_DAILY}))
+                     AND s1.sent_at >= NOW() - INTERVAL ${minsSinceCtMidnight} MINUTE) >= IF(pe.agent_id = 9, ${KAYLA_STEP1_DAILY}, IF(pe.agent_id = 2, ${MEGAN_STEP1_DAILY}, ${STEP1_DAILY})))
      ) ranked
      WHERE agent_rn <= 200
      ORDER BY partner_replied_at ASC, current_step DESC, enrolled_at ASC, agent_rn ASC`
