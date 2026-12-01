@@ -8,7 +8,7 @@ import { createLinkedInTask } from '../routes/tasks.js';
 import { recalculateAllScores } from './scoring.js';
 import { checkDomainHealth } from './domain.js';
 import { countBusinessDays, pickFirstDuePerAgent } from './partnerCadenceDue.js';
-import { runKaylaStep4Tick, runEngineWatchdog, PARTNER_DAILY_CAP, KAYLA_DAILY_CAP, MEGAN_DAILY_CAP } from './kaylaStep4.js';
+import { runKaylaStep4Tick, runEngineWatchdog, PARTNER_DAILY_CAP, KAYLA_DAILY_CAP, MEGAN_DAILY_CAP, STEP1_DAILY, step1DailyLimit } from './kaylaStep4.js';
 import { withOptOut } from './optOut.js';
 
 // Only NeverBounce's own results count as checked.  Anything else (empty, or a label
@@ -988,15 +988,10 @@ async function processPartnerCadences() {
   // back the real minutes since CT midnight from the DB's NOW() is offset-proof.
   const ctNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' }));
   const minsSinceCtMidnight = ctNow.getHours() * 60 + ctNow.getMinutes();
-  const STEP1_DAILY = 80; // 400 new step 1s a week each for Megan + Kayla (Jonathan 18 Nov 2026)
-  // 1 Dec 2026 only (Jonathan, "looking to send 175 new step 1s today"): Kayla (agent 9) gets 175.
-  // Megan stays at 80.  Back to 80 for Kayla on its own from 2 Dec (date checked in Central time).
-  // Raised to 245 at 10:45am: Comcast blocked Steven's CC on every footer email, so Jonathan wants 175
-  // step 1s he actually receives (from Betts Company 10:39am) on top of the 69 sent before that.
-  const KAYLA_STEP1_DAILY = kaylaCtDate === '2026-12-01' ? 245 : STEP1_DAILY;
+  // Step 1 limits live in kaylaStep4.js (step1DailyLimit) so the stall watchdog uses the same numbers.
+  const KAYLA_STEP1_DAILY = step1DailyLimit(9, kaylaCtDate);
   const KAYLA_CAP_TODAY = kaylaCtDate === '2026-12-01' ? 250 : KAYLA_DAILY_CAP;
-  // 1 Dec 2026 only (Jonathan, "lets also do 100 for megan"): Megan (agent 2) gets 100.  Back to 80 on 2 Dec.
-  const MEGAN_STEP1_DAILY = kaylaCtDate === '2026-12-01' ? 100 : STEP1_DAILY;
+  const MEGAN_STEP1_DAILY = step1DailyLimit(2, kaylaCtDate);
   const DAILY_CAP = PARTNER_DAILY_CAP; // caps live in kaylaStep4.js so the watchdog uses the same numbers
 
   // A cross-agent "minimum gap since the last send from ANYONE" guard used to

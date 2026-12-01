@@ -18,6 +18,17 @@ export const PARTNER_DAILY_CAP = 125; // Jonathan raised from 100 on 2026-10-07
 export const KAYLA_DAILY_CAP = 200;   // Kayla Pierce (agent 9) only - Jonathan 2026-11-04 (was 175)
 export const MEGAN_DAILY_CAP = 200;   // Megan Barrett (agent 2): 80 step 1s + follow-ups to 200 (Jonathan 18 Nov 2026)
 
+// New step 1s per day for Megan (2) and Kayla (9): 400 a week = 80 per workday (Jonathan 18 Nov 2026).
+// The sender and the stall watchdog both read this, so a finished day is never reported as a stall.
+// 1 Dec 2026 only: Kayla 245 (Steven CC block, Jonathan "175 he actually receives"), Megan 100
+// ("lets also do 100 for megan").  Back to 80 on 2 Dec on its own (date checked in Central time).
+export const STEP1_DAILY = 80;
+export function step1DailyLimit(agentId, ctDay) {
+  if (ctDay === '2026-12-01' && agentId === 9) return 245;
+  if (ctDay === '2026-12-01' && agentId === 2) return 100;
+  return STEP1_DAILY;
+}
+
 const JOB = 'kayla_step4';
 const KAYLA_ID = 9;
 const KAYLA = 'kpierce@1cloudnow.com';
@@ -332,7 +343,9 @@ export async function runEngineWatchdog() {
   const [due] = await pool.query(
     `SELECT pe.agent_id, a.name, COUNT(*) due,
             (SELECT COUNT(*) FROM sent_emails s WHERE s.agent_id = pe.agent_id AND s.sent_at >= NOW() - INTERVAL ${mins} MINUTE) today,
-            (SELECT TIMESTAMPDIFF(MINUTE, MAX(s.sent_at), NOW()) FROM sent_emails s WHERE s.agent_id = pe.agent_id) quiet
+            (SELECT TIMESTAMPDIFF(MINUTE, MAX(s.sent_at), NOW()) FROM sent_emails s WHERE s.agent_id = pe.agent_id) quiet,
+            (SELECT COUNT(*) FROM sent_emails s WHERE s.agent_id = pe.agent_id AND s.subject LIKE 'Introduction%'
+               AND s.sent_at >= NOW() - INTERVAL ${mins} MINUTE) intros_today
      FROM partner_enrollments pe
      JOIN partner_sequences ps ON ps.id = pe.sequence_id AND ps.status = 'active'
      JOIN partner_sequence_steps st ON st.sequence_id = pe.sequence_id AND st.step_number = pe.current_step AND st.step_type = 'agent_send_cc'
@@ -347,6 +360,10 @@ export async function runEngineWatchdog() {
   for (const d of due) {
     const cap = d.agent_id === KAYLA_ID ? KAYLA_DAILY_CAP : d.agent_id === 2 ? MEGAN_DAILY_CAP : PARTNER_DAILY_CAP;
     if (d.today >= cap || d.quiet === null || d.quiet < 15) continue;
+    // Megan and Kayla stop step 1s on purpose at their daily step 1 limit; the rest wait for
+    // tomorrow.  That is a finished day, not a stall (false alarm every hour 1 Dec 2026).
+    if ((d.agent_id === 2 || d.agent_id === KAYLA_ID)
+        && Number(d.intros_today) >= step1DailyLimit(d.agent_id, ctDate())) continue;
     const last = lastStepOneAlert.get(d.agent_id) || 0;
     if (Date.now() - last < 60 * 60e3) continue;
     lastStepOneAlert.set(d.agent_id, Date.now());
