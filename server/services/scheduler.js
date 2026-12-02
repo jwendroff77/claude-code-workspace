@@ -979,6 +979,9 @@ async function processPartnerCadences() {
   // flat 1-minute gaps so ~175 step 1s go out before 4:55pm.  Back to random 2/3 on 19 Nov.
   const KAYLA_GAP_SEC = kaylaCtDate === '2026-11-12' ? 110
     : (kaylaCtDate === '2026-11-13' || kaylaCtDate === '2026-11-18') ? 50
+    // 2 Dec 2026 only (Jonathan "smaller gaps between sends"): resend started 1pm, flat 1-minute
+    // gaps so 160 finish ~3:45pm.
+    : kaylaCtDate === '2026-12-02' ? 50
     // 1 Dec 2026 only: flat 2-minute gaps so ~173 sends from 10:45am finish before 4:55pm.
     : kaylaCtDate === '2026-12-01' ? 110
     : (Math.random() < 0.5 ? 110 : 170);
