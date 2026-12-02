@@ -23,9 +23,13 @@ export const MEGAN_DAILY_CAP = 200;   // Megan Barrett (agent 2): 80 step 1s + f
 // 1 Dec 2026 only: Kayla 245 (Steven CC block, Jonathan "175 he actually receives"), Megan 100
 // ("lets also do 100 for megan").  Back to 80 on 2 Dec on its own (date checked in Central time).
 export const STEP1_DAILY = 80;
+export const KAYLA_RESEND_DAYS = ['2026-12-02', '2026-12-04', '2026-12-07'];
 export function step1DailyLimit(agentId, ctDay) {
   if (ctDay === '2026-12-01' && agentId === 9) return 245;
   if (ctDay === '2026-12-01' && agentId === 2) return 100;
+  // Kayla resend of the 483 footer-era intros Steven never saw (Jonathan 2 Dec 2026: "160 and run
+  // it 3 days a week"): 160 on Wed 2, Fri 4, Mon 7 Dec.  Other days stay at 80.
+  if (agentId === 9 && KAYLA_RESEND_DAYS.includes(ctDay)) return 160;
   return STEP1_DAILY;
 }
 
