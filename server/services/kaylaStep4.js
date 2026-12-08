@@ -54,11 +54,13 @@ const MEGAN_BODY = `Hi {{firstName}},<br><br>Wanted to circle back on my introdu
 // nobody has to release it: the agent's step 1s (80/day, scheduler.js) and these follow-ups
 // share her gap and fill her day to the cap.  A run set to 'stopped' for the day stays stopped.
 //   Kayla: replies-all on Steven's step 3 ("checking back") note, as before.
+//          Waits until Steven's note is 2+ days old (Jonathan 8 Dec 2026: step 4s were going out
+//          minutes after Steven's morning step 3s).
 //   Megan: replies-all on Jared's latest note once it is 2+ days old.  Her first-ever run starts
 //          as a canary (BCC Jonathan, checked in Sent Items) and carries on by itself if verified.
 const JOBS = [
   { job: JOB, name: 'Kayla', partnerName: 'Steven', agentId: KAYLA_ID, from: KAYLA, partner: STEVEN, seqs: [8, 10],
-    subj: SUBJ_LOG, body: BODY, cap: KAYLA_DAILY_CAP, needStep3: true },
+    subj: SUBJ_LOG, body: BODY, cap: KAYLA_DAILY_CAP, needStep3: true, minPartnerAgeH: 48 },
   { job: 'megan_step4', name: 'Megan', partnerName: 'Jared', agentId: 2, from: MEGAN, partner: JARED, seqs: [12],
     subj: 'Megan step 4', body: MEGAN_BODY, cap: MEGAN_DAILY_CAP, needStep3: false, minPartnerAgeH: 48 },
 ];

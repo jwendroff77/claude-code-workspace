@@ -42,6 +42,12 @@ function isInSendWindow(agent) {
   return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
 }
 
+// Day of week in Central time (0=Sun..6=Sat).  The server clock is UTC, so new Date().getDay()
+// could be a day off near midnight; no weekend sending (Jonathan 8 Dec 2026).
+function ctDayIdx() {
+  return new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' })).getDay();
+}
+
 // Partner cadence window: 7:40am-4:55pm Central (Jonathan moved the start from 8:00 on 26 Oct 2026), DST-aware (Intl handles CDT/CST).
 // Replaces a fixed UTC-5 offset that would have started sends at 7am CT after DST ends.
 function inPartnerWindow() {
@@ -65,7 +71,7 @@ function minutesLeftInWindow(agent) {
 // Check if today is a sending day
 function isSendingDay(agent) {
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const today = days[new Date().getDay()];
+  const today = days[ctDayIdx()];
   const sendDays = (agent.send_days || 'Mon-Fri').split('-');
 
   if (sendDays.length === 2) {
@@ -871,7 +877,7 @@ export function startScheduler() {
 
 async function checkPartnerReplies() {
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const todayIdx = new Date().getDay();
+  const todayIdx = ctDayIdx();
   if (todayIdx < 1 || todayIdx > 5) return; // Mon-Fri only
 
   if (!inPartnerWindow()) return; // 7:40am-4:55pm CT only
@@ -952,7 +958,7 @@ async function checkPartnerReplies() {
 
 async function processPartnerCadences() {
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const today = days[new Date().getDay()];
+  const today = days[ctDayIdx()];
   const todayIdx = days.indexOf(today);
   if (todayIdx < 1 || todayIdx > 5) {
     return; // Mon-Fri only
