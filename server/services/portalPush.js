@@ -93,3 +93,15 @@ export async function pushReplyToPortal(db, receivedEmailId, { env = process.env
     return out.dup ? `already filed (account ${out.account_id})` : `filed on account ${out.account_id}${out.new_account ? ' (new)' : ''}`;
   } finally { clearTimeout(timer); }
 }
+
+// Ask the portal something ({protect:1} = customers + open deals).  null when the hookup is off or the portal did not answer.
+export async function portalAsk(question, { env = process.env, fetchFn = globalThis.fetch } = {}) {
+  if (!portalPushOn(env)) return null;
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const res = await fetchFn(env.PORTAL_PUSH_URL, { method: 'POST', signal: ctl.signal,
+      headers: { 'Content-Type': 'application/json', 'X-Portal-Key': env.PORTAL_PUSH_KEY }, body: JSON.stringify(question) });
+    const out = await res.json().catch(() => ({}));
+    return res.ok && out.ok ? out : null;
+  } catch { return null; } finally { clearTimeout(timer); }
+}

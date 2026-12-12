@@ -689,6 +689,17 @@ export function startScheduler() {
     }
   });
 
+  // Portal customers + Atomic Data: stop + Do Not Contact anyone from them; open deals are only listed.
+  cron.schedule('*/15 * * * *', async () => {
+    try {
+      const { runPortalHold } = await import('./portalHold.js');
+      const r = await runPortalHold(pool);
+      if (r.fresh) console.log(`[Portal hold] ${r.fresh} new (${r.mode})`);
+    } catch (err) {
+      console.error('[Scheduler] Portal hold error:', err.message);
+    }
+  });
+
   // IMAP poll — every 5 minutes
   cron.schedule('*/5 * * * *', async () => {
     try {
