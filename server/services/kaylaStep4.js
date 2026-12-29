@@ -27,6 +27,8 @@ export const KAYLA_RESEND_DAYS = ['2026-12-02', '2026-12-04', '2026-12-07'];
 export function step1DailyLimit(agentId, ctDay) {
   if (ctDay === '2026-12-01' && agentId === 9) return 245;
   if (ctDay === '2026-12-01' && agentId === 2) return 100;
+  // First day back after the holiday hold (Jonathan 29 Dec 2026: "lets do 120").  Today only.
+  if (ctDay === '2026-12-29' && agentId === 9) return 120;
   // Kayla resend of the 483 footer-era intros Steven never saw (Jonathan 2 Dec 2026: "160 and run
   // it 3 days a week"): 160 on Wed 2, Fri 4, Mon 7 Dec.  Other days stay at 80.
   if (agentId === 9 && KAYLA_RESEND_DAYS.includes(ctDay)) return 160;

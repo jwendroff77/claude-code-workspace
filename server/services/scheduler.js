@@ -1001,6 +1001,8 @@ async function processPartnerCadences() {
     : kaylaCtDate === '2026-12-02' ? 50
     // 1 Dec 2026 only: flat 2-minute gaps so ~173 sends from 10:45am finish before 4:55pm.
     : kaylaCtDate === '2026-12-01' ? 110
+    // 29 Dec 2026 only: flat 2-minute gaps so 120 from a noon start finish before 4:55pm.
+    : kaylaCtDate === '2026-12-29' ? 110
     : (Math.random() < 0.5 ? 110 : 170);
 
   // "Today" in Central time, measured on the DB clock.  The Railway MySQL clock runs
